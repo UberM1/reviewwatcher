@@ -63,8 +63,8 @@ self: {
       fi
 
       if [ "$(jq -r '.features.epic' "$tmp")" = true ] && [ -z "$(jq -r '.jira.site // empty' "$tmp")" ]; then
-        site="" email="" login="acli jira auth login"
-        if [ ${lib.escapeShellArg cfg.jiraCli} = twg ]; then
+        cli=${lib.escapeShellArg cfg.jiraCli} site="" email="" login="acli jira auth login"
+        if [ "$cli" = twg ]; then
           login="twg login"
           # The default profile of the active environment, as twg itself picks it.
           profile=$(twg -o json --output-summary none auth profile list 2>/dev/null \
