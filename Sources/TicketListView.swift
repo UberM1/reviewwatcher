@@ -14,7 +14,7 @@ struct TicketListView: View {
             header
             Divider()
             if case .notSetUp = list.pollState {
-                placeholder("Log in with acli jira auth login, then run install.sh again.")
+                placeholder("Log in with \(settings.config.jira.cli.loginHint), then run install.sh again.")
             } else {
                 searchBox
                 Divider()

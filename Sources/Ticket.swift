@@ -110,7 +110,8 @@ extension Ticket: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         key = try container.decode(String.self, forKey: .key)
-        let fields = try container.decode(Fields.self, forKey: .fields)
+        // acli nests the fields as Jira REST does; twg lays them out beside the key.
+        let fields = container.contains(.fields) ? try container.decode(Fields.self, forKey: .fields) : try Fields(from: decoder)
         summary = fields.summary
         type = fields.issuetype.name
         isSubtask = fields.issuetype.subtask

@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let celebration = MergeCelebration(isEnabled: config.celebrateMerges)
             list.celebrate = { celebration.play(for: $0) }
 
-            let jiraClient = JiraClient()
+            let jiraClient = JiraClient(cli: config.jira.cli)
             let tickets = TicketList(email: config.jira.email, client: jiraClient)
             let epicPoller = EpicPoller(config: config, client: jiraClient, notifier: notifier, list: tickets)
             tickets.refresh = { [weak epicPoller] in epicPoller?.refresh() }

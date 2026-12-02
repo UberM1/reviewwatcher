@@ -14,6 +14,8 @@ self: {
 
   toolPath = lib.concatStringsSep ":" [
     (lib.makeBinPath cfg.extraPackages)
+    # twg installs itself here rather than through Nix.
+    "${config.home.homeDirectory}/.local/bin"
     "${config.home.profileDirectory}/bin"
     "/etc/profiles/per-user/${config.home.username}/bin"
     "/run/current-system/sw/bin"
@@ -25,6 +27,7 @@ self: {
 
   managed = json.generate "reviewwatcher-config.json" (lib.recursiveUpdate cfg.settings {
     features = {inherit (cfg.features) epic argo roulette updates;};
+    jira.cli = cfg.jiraCli;
   });
 
   # The settings window rewrites config.json, so it stays a mutable file: every activation
@@ -60,14 +63,24 @@ self: {
       fi
 
       if [ "$(jq -r '.features.epic' "$tmp")" = true ] && [ -z "$(jq -r '.jira.site // empty' "$tmp")" ]; then
-        auth=$(acli jira auth status 2>&1 || true)
-        site=$(awk '$1 == "Site:" { print $2 }' <<<"$auth")
-        email=$(awk '$1 == "Email:" { print $2 }' <<<"$auth")
+        site="" email="" login="acli jira auth login"
+        if [ ${lib.escapeShellArg cfg.jiraCli} = twg ]; then
+          login="twg login"
+          # The default profile of the active environment, as twg itself picks it.
+          profile=$(twg -o json --output-summary none auth profile list 2>/dev/null \
+            | jq -c '.data | .defaults[.activeEnvironment] as $id | .profiles[] | select(.id == $id)' || true)
+          site=$(jq -r '.site // empty' <<<"$profile" 2>/dev/null || true)
+          email=$(jq -r '.user // empty' <<<"$profile" 2>/dev/null || true)
+        else
+          auth=$(acli jira auth status 2>&1 || true)
+          site=$(awk '$1 == "Site:" { print $2 }' <<<"$auth")
+          email=$(awk '$1 == "Email:" { print $2 }' <<<"$auth")
+        fi
         if [ -n "$site" ] && [ -n "$email" ]; then
           jq --arg s "$site" --arg e "$email" '.jira.site = $s | .jira.email = $e' "$tmp" >"$tmp.next" && mv "$tmp.next" "$tmp"
-          echo "reviewwatcher: Epic tab reads Jira on $site as $email"
+          echo "reviewwatcher: Epic tab reads Jira on $site as $email through ${cfg.jiraCli}"
         else
-          echo "reviewwatcher: Epic tab needs 'acli jira auth login', then a rebuild" >&2
+          echo "reviewwatcher: Epic tab needs '$login', then a rebuild" >&2
         fi
       fi
 
@@ -117,6 +130,16 @@ in {
       };
     };
 
+    jiraCli = lib.mkOption {
+      type = lib.types.enum ["acli" "twg"];
+      default = "acli";
+      description = ''
+        The command line tool the Epic tab (and the roulette) reaches Jira through:
+        Atlassian's acli, or twg, the Teamwork Graph CLI. Its login supplies jira.site
+        and jira.email when settings leave them out.
+      '';
+    };
+
     settings = lib.mkOption {
       inherit (json) type;
       default = {};
@@ -141,8 +164,8 @@ in {
       default = [];
       example = lib.literalExpression "[pkgs.glab pkgs.argocd]";
       description = ''
-        Packages whose bin is put on the agent's PATH, for glab, acli and argocd. The home
-        profile is searched too, so tools already in home.packages need not be listed.
+        Packages whose bin is put on the agent's PATH, for glab, acli or twg, and argocd. The
+        home profile and ~/.local/bin are searched too, so tools already there need not be listed.
       '';
     };
   };

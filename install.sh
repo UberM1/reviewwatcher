@@ -43,16 +43,37 @@ else
 fi
 
 if [[ -z "$(plutil -extract jira.site raw -o - "$CONFIG_DIR/config.json" 2>/dev/null)" ]]; then
-    auth="$(command -v acli >/dev/null && acli jira auth status 2>&1 || true)"
-    site="$(awk '$1 == "Site:" { print $2 }' <<<"$auth")"
-    email="$(awk '$1 == "Email:" { print $2 }' <<<"$auth")"
+    JIRA_CLI="${JIRA_CLI:-acli}"
+    site="" email=""
+    if [[ "$JIRA_CLI" == twg ]]; then
+        export PATH="$PATH:$HOME/.local/bin"
+        profiles="$(command -v twg >/dev/null && twg -o json --output-summary none auth profile list 2>/dev/null || true)"
+        if [[ -n "$profiles" ]]; then
+            # The default profile of the active environment, as twg itself picks it.
+            env="$(plutil -extract data.activeEnvironment raw -o - - <<<"$profiles" 2>/dev/null || true)"
+            id="$(plutil -extract "data.defaults.$env" raw -o - - <<<"$profiles" 2>/dev/null || true)"
+            for ((n = 0; ; n++)); do
+                pid="$(plutil -extract "data.profiles.$n.id" raw -o - - <<<"$profiles" 2>/dev/null)" || break
+                [[ "$pid" == "$id" ]] || continue
+                site="$(plutil -extract "data.profiles.$n.site" raw -o - - <<<"$profiles")"
+                email="$(plutil -extract "data.profiles.$n.user" raw -o - - <<<"$profiles")"
+                break
+            done
+        fi
+        login="twg login"
+    else
+        auth="$(command -v acli >/dev/null && acli jira auth status 2>&1 || true)"
+        site="$(awk '$1 == "Site:" { print $2 }' <<<"$auth")"
+        email="$(awk '$1 == "Email:" { print $2 }' <<<"$auth")"
+        login="acli jira auth login"
+    fi
     if [[ -n "$site" && -n "$email" ]]; then
         epics="[]"
         [[ -z "${EPIC:-}" ]] || epics="[\"$EPIC\"]"
-        plutil -replace jira -json "{\"site\":\"$site\",\"email\":\"$email\",\"epics\":$epics}" "$CONFIG_DIR/config.json"
-        echo "Epic tab reads Jira on $site as $email"
+        plutil -replace jira -json "{\"cli\":\"$JIRA_CLI\",\"site\":\"$site\",\"email\":\"$email\",\"epics\":$epics}" "$CONFIG_DIR/config.json"
+        echo "Epic tab reads Jira on $site as $email through $JIRA_CLI"
     else
-        echo "Epic tab off: install acli, run 'acli jira auth login', then ./install.sh again"
+        echo "Epic tab off: install $JIRA_CLI, run '$login', then ./install.sh again"
     fi
 else
     echo "kept existing Jira settings"

@@ -90,7 +90,7 @@ extension Config: Codable {
 enum WatcherError: LocalizedError {
     case setup(String)
     case glab(String)
-    case acli(String)
+    case jira(JiraCLI, String)
     case argocd(String)
     case github(String)
 
@@ -98,7 +98,7 @@ enum WatcherError: LocalizedError {
         switch self {
         case .setup(let detail): return detail
         case .glab(let detail): return "glab failed: \(detail)"
-        case .acli(let detail): return "acli failed: \(detail)"
+        case .jira(let cli, let detail): return "\(cli.rawValue) failed: \(detail)"
         case .argocd(let detail): return "argocd failed: \(detail)"
         case .github(let detail): return "GitHub request failed: \(detail)"
         }

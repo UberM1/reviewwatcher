@@ -1,7 +1,21 @@
 import Foundation
 
-/// The Epic tab's side of config.json. `site` and `email` stay empty until install.sh finds an acli login.
+/// Which command line tool reaches Jira: Atlassian's acli, or the Teamwork Graph CLI twg.
+enum JiraCLI: String, Codable, CaseIterable {
+    case acli
+    case twg
+
+    var loginHint: String {
+        switch self {
+        case .acli: return "acli jira auth login"
+        case .twg: return "twg login"
+        }
+    }
+}
+
+/// The Epic tab's side of config.json. `site` and `email` stay empty until install.sh finds a login for `cli`.
 struct JiraConfig: Equatable {
+    var cli = JiraCLI.acli
     var site = ""
     var email = ""
     var epics: [String] = []
@@ -28,7 +42,7 @@ struct JiraConfig: Equatable {
 
 extension JiraConfig: Codable {
     private enum CodingKeys: String, CodingKey {
-        case site, email, epics
+        case cli, site, email, epics
         case notifyOnNewTicket, notifyOnStatusChange, notifyOnAssigneeChange, notifyOnComment
         case showDoneTickets
     }
@@ -36,6 +50,7 @@ extension JiraConfig: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = JiraConfig()
+        cli = try container.decodeIfPresent(JiraCLI.self, forKey: .cli) ?? defaults.cli
         site = try container.decodeIfPresent(String.self, forKey: .site) ?? defaults.site
         email = try container.decodeIfPresent(String.self, forKey: .email) ?? defaults.email
         epics = try container.decodeIfPresent([String].self, forKey: .epics) ?? defaults.epics
@@ -48,6 +63,7 @@ extension JiraConfig: Codable {
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(cli, forKey: .cli)
         try container.encode(site, forKey: .site)
         try container.encode(email, forKey: .email)
         try container.encode(epics, forKey: .epics)

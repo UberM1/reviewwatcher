@@ -7,7 +7,7 @@ approve or merge the small ones without leaving the desk.
 
 Polls through `glab`, so it inherits whatever instance and credentials glab uses.
 
-An **Epic** tab in the same popover follows Jira epics through `acli`: each
+An **Epic** tab in the same popover follows Jira epics through `acli` or `twg`: each
 one's children and their subtasks, with a notification whenever one is added,
 changes status, is reassigned or gets a comment.
 
@@ -45,6 +45,14 @@ acli jira auth login
 EPIC=PROJ-123 ./install.sh
 ```
 
+To reach Jira through `twg`, the Teamwork Graph CLI, instead of acli, log in with
+`twg login` and install with `JIRA_CLI=twg`. Site and email then come from twg's
+default profile:
+
+```sh
+JIRA_CLI=twg EPIC=PROJ-123 ./install.sh
+```
+
 For a self-managed GitLab, run
 `GITLAB_HOST=gitlab.example.com ./install.sh`.
 
@@ -69,7 +77,8 @@ programs.reviewwatcher = {
     notifyOnApprovalRemoved = false;
     celebrateMerges = false;
   };
-  extraPackages = [pkgs.acli]; # glab, acli and argocd in home.packages are found already
+  jiraCli = "twg"; # or "acli", the default
+  extraPackages = []; # tools in home.packages or ~/.local/bin are found already
 };
 ```
 
@@ -78,7 +87,7 @@ in-app updater, which stays off under Nix since it would replace the app Nix ins
 update by bumping the flake input. `settings` takes any key of the
 [Configuration](#configuration) table. Each activation merges them over the existing
 `config.json`, so the settings window keeps working and keys you leave out keep what it
-saved; `host`, `username`, `jira.site` and `jira.email` are read from glab and acli when
+saved; `host`, `username`, `jira.site` and `jira.email` are read from glab and from acli or twg when
 nothing sets them, as `install.sh` does. The token stays a hand-written
 `~/.config/reviewwatcher/token`.
 
@@ -211,7 +220,7 @@ Each row offers:
 | **Move** | Transitions the ticket to the chosen status. |
 | **Assign to me** / **Unassign** | Takes the ticket, or lets it go once it is yours. |
 
-acli cannot list a ticket's transitions, so **Move** offers every status the
+Neither CLI's search lists a ticket's transitions, so **Move** offers every status the
 project used in its 200 most recently updated tickets. Jira refuses one the
 workflow does not allow from where the ticket stands, and the row shows why.
 
@@ -310,14 +319,16 @@ window's collapse patterns. Changes apply at once and are saved to
 | `autoApproveVersionBumps` | `false` | Approve merge requests that only bump image tags. |
 | `celebrateMerges` | `true` | Play the bull across the screen when a merge from the menu bar lands; the settings toggle it. |
 | `collapsedFilePatterns` | `["*test*", "*spec/*"]` | Files the diff window opens collapsed; see [Diff window](#diff-window). |
-| `jira.site` | from `acli jira auth status` | Jira Cloud site the ticket links point at. |
-| `jira.email` | from `acli jira auth status` | Who "you" is, for assignments and your own comments. |
+| `jira.cli` | `"acli"` | `"acli"` or `"twg"`: the tool that reaches Jira. Read at launch. |
+| `jira.site` | from `acli jira auth status` or twg's profile | Jira Cloud site the ticket links point at. |
+| `jira.email` | from `acli jira auth status` or twg's profile | Who "you" is, for assignments and your own comments. |
 | `jira.epics` | `[EPIC]`, or empty | Tickets whose branches the Epic tab follows, in the order shown; managed from the tab. |
 | `jira.notifyOnNewTicket` | `true` | Ping when a ticket is filed under the epic. |
 | `jira.notifyOnStatusChange` | `true` | Ping when a ticket changes status. |
 | `jira.notifyOnAssigneeChange` | `true` | Ping when a ticket is assigned or unassigned. |
 | `jira.notifyOnComment` | `true` | Ping when someone else comments. |
 | `jira.showDoneTickets` | `false` | List finished tickets too; the ✓ in the Epic tab toggles it. |
+| `features.epic`, `.argo`, `.roulette`, `.updates` | `true` | Whether the Epic tab, the Argo tab, the Ruleta button and the updater exist at all. Read at launch. |
 | `roulette.teamsGroup` | empty | GitLab group whose subgroups are the roulette's teams, such as `acme/teams`. |
 | `roulette.loadJQL` | empty | Open tickets counted per player for **Compensada**, such as `project = PROJ AND statusCategory != Done AND assignee IS NOT EMPTY`; empty keeps the odds even. |
 

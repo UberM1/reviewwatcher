@@ -1,6 +1,6 @@
 import Foundation
 
-/// The fields `acli jira workitem search` refuses to return, read one ticket at a time through `view`.
+/// The fields `acli jira workitem search` refuses to return, read one ticket at a time through `view` (or twg's `get`).
 struct TicketActivity: Decodable {
     let parentKey: String?
     let comments: [Comment]
@@ -45,7 +45,9 @@ struct TicketActivity: Decodable {
     }
 
     init(from decoder: Decoder) throws {
-        let fields = try decoder.container(keyedBy: CodingKeys.self).decode(Fields.self, forKey: .fields)
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // acli nests the fields as Jira REST does; twg lays them out beside the key.
+        let fields = container.contains(.fields) ? try container.decode(Fields.self, forKey: .fields) : try Fields(from: decoder)
         parentKey = fields.parent?.key
         comments = fields.comment.comments
     }

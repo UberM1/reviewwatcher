@@ -125,11 +125,12 @@ private struct SettingsView: View {
                 Section {
                     if settings.config.jira.isSetUp {
                         LabeledContent("Jira", value: settings.config.jira.site)
+                        LabeledContent("Through", value: settings.config.jira.cli.rawValue)
                         LabeledContent("You", value: settings.config.jira.email)
                         LabeledContent("Following", value: settings.config.jira.epics.isEmpty
                                        ? "no epics" : settings.config.jira.epics.joined(separator: ", "))
                     } else {
-                        Text("Log in with acli jira auth login, then run install.sh again.")
+                        Text("Log in with \(settings.config.jira.cli.loginHint), then run install.sh again.")
                             .foregroundStyle(.secondary)
                     }
                 } header: {
@@ -137,7 +138,7 @@ private struct SettingsView: View {
                 } footer: {
                     Text("""
                         Follow and close epics from the search box in the Epic tab. Each one brings its children and \
-                        their subtasks. Site and user come from your acli login.
+                        their subtasks. Site and user come from your acli or twg login.
                         """)
                         .foregroundStyle(.secondary)
                 }
