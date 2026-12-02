@@ -13,6 +13,7 @@ final class PopoverTabs: ObservableObject {
 
 struct PopoverView: View {
     @ObservedObject var tabs: PopoverTabs
+    let features: Features
     let update: UpdateBanner
     let reviews: ReviewListView
     let epic: TicketListView
@@ -22,19 +23,27 @@ struct PopoverView: View {
     var body: some View {
         VStack(spacing: 0) {
             update
-            HStack(spacing: 10) {
-                Picker("", selection: $tabs.selection) {
-                    Text("Reviews").tag(PopoverTabs.Tab.reviews)
-                    Text("Epic").tag(PopoverTabs.Tab.epic)
-                    Text("Argo").tag(PopoverTabs.Tab.argo)
+            if features.epic || features.argo || features.roulette {
+                HStack(spacing: 10) {
+                    if features.epic || features.argo {
+                        Picker("", selection: $tabs.selection) {
+                            Text("Reviews").tag(PopoverTabs.Tab.reviews)
+                            if features.epic { Text("Epic").tag(PopoverTabs.Tab.epic) }
+                            if features.argo { Text("Argo").tag(PopoverTabs.Tab.argo) }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    } else {
+                        Spacer()
+                    }
+                    if features.roulette {
+                        Button(action: openRoulette) { Label("Ruleta", systemImage: "dice") }
+                            .help("Abrir la ruleta de tickets")
+                    }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                Button(action: openRoulette) { Label("Ruleta", systemImage: "dice") }
-                    .help("Abrir la ruleta de tickets")
+                .padding(.horizontal, 14)
+                .padding(.top, 10)
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 10)
             switch tabs.selection {
             case .reviews: reviews
             case .epic: epic

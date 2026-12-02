@@ -9,7 +9,7 @@ struct Release {
 /// The repository's release tags and their source, read from GitHub without a token, which allows 60 requests an
 /// hour per address.
 struct ReleaseFeed {
-    static let repository = "NielsenMax/reviewwatcher"
+    static let repository = "UberM1/reviewwatcher"
 
     private struct Tag: Decodable {
         struct Commit: Decodable {

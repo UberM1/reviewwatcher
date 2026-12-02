@@ -51,6 +51,42 @@ For a self-managed GitLab, run
 Everyone builds their own copy. The app is signed ad hoc, so Gatekeeper blocks a
 copy built on another machine.
 
+## Nix (home-manager)
+
+The flake ships the app as `packages.aarch64-darwin.default` and a home-manager module that
+installs it, loads the LaunchAgent and merges your settings into `config.json`:
+
+```nix
+# flake.nix
+inputs.reviewwatcher.url = "github:UberM1/reviewwatcher";
+
+# home-manager
+imports = [inputs.reviewwatcher.homeManagerModules.default];
+programs.reviewwatcher = {
+  enable = true;
+  features = {epic = true; argo = true; roulette = false;}; # updates is off by default
+  settings = {
+    notifyOnApprovalRemoved = false;
+    celebrateMerges = false;
+  };
+  extraPackages = [pkgs.acli]; # glab, acli and argocd in home.packages are found already
+};
+```
+
+`features` decides what exists at all: the Epic and Argo tabs, the Ruleta button and the
+in-app updater, which stays off under Nix since it would replace the app Nix installed;
+update by bumping the flake input. `settings` takes any key of the
+[Configuration](#configuration) table. Each activation merges them over the existing
+`config.json`, so the settings window keeps working and keys you leave out keep what it
+saved; `host`, `username`, `jira.site` and `jira.email` are read from glab and acli when
+nothing sets them, as `install.sh` does. The token stays a hand-written
+`~/.config/reviewwatcher/token`.
+
+The build uses the Command Line Tools' `swiftc`, since nixpkgs has no SwiftUI toolchain, so
+it needs Nix's `sandbox` set to `false` (the macOS default) or `relaxed`. Every rebuild is a
+new ad-hoc signature, so re-enable notifications afterwards; see
+[Notification permission](#notification-permission).
+
 ## What it notifies
 
 macOS cannot tint a notification banner, so pipeline state shows up as a coloured

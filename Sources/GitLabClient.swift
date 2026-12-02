@@ -10,7 +10,7 @@ struct GitLabClient {
     let token: String?
 
     /// launchd hands the agent a bare PATH, so glab is located explicitly.
-    private static let searchPaths = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
+    private static let searchPaths = ToolPaths.search
 
     static func locateGlab() throws -> String {
         let candidates = searchPaths.map { "\($0)/glab" }

@@ -16,6 +16,7 @@ struct Config {
     var collapsedFilePatterns: [String]
     var jira: JiraConfig
     var roulette: RouletteConfig
+    var features: Features
 }
 
 extension Config: Codable {
@@ -24,7 +25,7 @@ extension Config: Codable {
         case notifyOnNewReviewRequest, notifyOnApprovalRemoved, notifyOnPipelineFixed, notifyOnActivity
         case notifyBacklogOnFirstRun
         case notifyOnlyWhen, autoApproveReleases, autoApproveVersionBumps, celebrateMerges, collapsedFilePatterns
-        case jira, roulette
+        case jira, roulette, features
     }
 
     init(from decoder: Decoder) throws {
@@ -46,6 +47,7 @@ extension Config: Codable {
         collapsedFilePatterns = try container.decodeIfPresent([String].self, forKey: .collapsedFilePatterns) ?? ["*test*", "*spec/*"]
         jira = try container.decodeIfPresent(JiraConfig.self, forKey: .jira) ?? JiraConfig()
         roulette = try container.decodeIfPresent(RouletteConfig.self, forKey: .roulette) ?? RouletteConfig()
+        features = try container.decodeIfPresent(Features.self, forKey: .features) ?? Features()
     }
 
     func encode(to encoder: Encoder) throws {
@@ -65,6 +67,7 @@ extension Config: Codable {
         try container.encode(collapsedFilePatterns, forKey: .collapsedFilePatterns)
         try container.encode(jira, forKey: .jira)
         try container.encode(roulette, forKey: .roulette)
+        try container.encode(features, forKey: .features)
     }
 
     static func load() throws -> Config {

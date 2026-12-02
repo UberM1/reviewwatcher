@@ -35,7 +35,7 @@ struct FileDiff: Identifiable {
     /// Patterns are `fnmatch` globs over the whole path, so `*` also crosses `/`.
     func firstMatch(in patterns: [String]) -> String? {
         patterns.first { pattern in
-            [newPath, oldPath].contains { fnmatch(pattern, $0, FNM_CASEFOLD) == 0 }
+            [newPath, oldPath].contains { (path: String) -> Bool in fnmatch(pattern, path, FNM_CASEFOLD) == 0 }
         }
     }
 }

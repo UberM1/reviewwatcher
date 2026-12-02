@@ -2,7 +2,7 @@ import Foundation
 
 struct JiraClient {
     /// launchd hands the agent a bare PATH, so acli is located explicitly.
-    private static let searchPaths = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
+    private static let searchPaths = ToolPaths.search
 
     static func locateAcli() throws -> String {
         let candidates = searchPaths.map { "\($0)/acli" }

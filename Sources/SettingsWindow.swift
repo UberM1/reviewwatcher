@@ -121,54 +121,62 @@ private struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section {
-                if settings.config.jira.isSetUp {
-                    LabeledContent("Jira", value: settings.config.jira.site)
-                    LabeledContent("You", value: settings.config.jira.email)
-                    LabeledContent("Following", value: settings.config.jira.epics.isEmpty
-                                   ? "no epics" : settings.config.jira.epics.joined(separator: ", "))
-                } else {
-                    Text("Log in with acli jira auth login, then run install.sh again.")
+            if settings.config.features.epic {
+                Section {
+                    if settings.config.jira.isSetUp {
+                        LabeledContent("Jira", value: settings.config.jira.site)
+                        LabeledContent("You", value: settings.config.jira.email)
+                        LabeledContent("Following", value: settings.config.jira.epics.isEmpty
+                                       ? "no epics" : settings.config.jira.epics.joined(separator: ", "))
+                    } else {
+                        Text("Log in with acli jira auth login, then run install.sh again.")
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Epic tab")
+                } footer: {
+                    Text("""
+                        Follow and close epics from the search box in the Epic tab. Each one brings its children and \
+                        their subtasks. Site and user come from your acli login.
+                        """)
                         .foregroundStyle(.secondary)
                 }
-            } header: {
-                Text("Epic tab")
-            } footer: {
-                Text("""
-                    Follow and close epics from the search box in the Epic tab. Each one brings its children and \
-                    their subtasks. Site and user come from your acli login.
-                    """)
-                    .foregroundStyle(.secondary)
+    
+                Section {
+                    Toggle("A ticket is added to the epic", isOn: $settings.config.jira.notifyOnNewTicket)
+                    Toggle("A ticket changes status", isOn: $settings.config.jira.notifyOnStatusChange)
+                    Toggle("A ticket is assigned or unassigned", isOn: $settings.config.jira.notifyOnAssigneeChange)
+                    Toggle("Someone else comments", isOn: $settings.config.jira.notifyOnComment)
+                } header: {
+                    Text("Notify me about the epic when")
+                } footer: {
+                    Text("""
+                        Moves and assignments you make from the menu bar stay quiet. Ones you make in Jira itself \
+                        notify like anyone else's: Jira does not say who made a change without reading its history.
+                        """)
+                        .foregroundStyle(.secondary)
+                }
+                .disabled(!settings.config.jira.isSetUp)
             }
 
-            Section {
-                Toggle("A ticket is added to the epic", isOn: $settings.config.jira.notifyOnNewTicket)
-                Toggle("A ticket changes status", isOn: $settings.config.jira.notifyOnStatusChange)
-                Toggle("A ticket is assigned or unassigned", isOn: $settings.config.jira.notifyOnAssigneeChange)
-                Toggle("Someone else comments", isOn: $settings.config.jira.notifyOnComment)
-            } header: {
-                Text("Notify me about the epic when")
-            } footer: {
-                Text("""
-                    Moves and assignments you make from the menu bar stay quiet. Ones you make in Jira itself \
-                    notify like anyone else's: Jira does not say who made a change without reading its history.
-                    """)
-                    .foregroundStyle(.secondary)
-            }
-            .disabled(!settings.config.jira.isSetUp)
-
-            Section {
-                LabeledContent("Version", value: updater.runningVersion)
-                LabeledContent("Latest") { updateStatus }
-                Button("Check now", action: updater.checkNow)
-            } header: {
-                Text("Updates")
-            } footer: {
-                Text("""
-                    Checks GitHub for a newer release tag every hour. Updating, from the menu bar, builds that \
-                    release from source on this Mac and restarts into it.
-                    """)
-                    .foregroundStyle(.secondary)
+            if settings.config.features.updates {
+                Section {
+                    LabeledContent("Version", value: updater.runningVersion)
+                    LabeledContent("Latest") { updateStatus }
+                    Button("Check now", action: updater.checkNow)
+                } header: {
+                    Text("Updates")
+                } footer: {
+                    Text("""
+                        Checks GitHub for a newer release tag every hour. Updating, from the menu bar, builds that \
+                        release from source on this Mac and restarts into it.
+                        """)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Section("Version") {
+                    LabeledContent("Version", value: updater.runningVersion)
+                }
             }
 
             if let failure = settings.saveFailure {

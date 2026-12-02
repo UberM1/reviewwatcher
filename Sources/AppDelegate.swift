@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                                               epicSearch: EpicSearch(client: jiraClient),
                                               argo: ArgoList(client: ArgoClient()),
                                               settings: settings,
+                                              features: config.features,
                                               updater: updater,
                                               diffWindows: DiffWindows(list: list, client: client, settings: settings),
                                               settingsWindow: SettingsWindow(settings: settings, updater: updater),
@@ -49,11 +50,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                                                                 jiraSite: config.jira.site)
                                               })
             poller.start()
-            epicPoller.start()
-            updater.start()
-            observeSleep(poller, epicPoller)
+            if config.features.epic { epicPoller.start() }
+            if config.features.updates { updater.start() }
+            observeSleep(poller, config.features.epic ? epicPoller : nil)
             self.poller = poller
-            self.epicPoller = epicPoller
+            self.epicPoller = config.features.epic ? epicPoller : nil
             self.updater = updater
         } catch {
             Log.write("startup failed: \(error.localizedDescription)")
@@ -62,18 +63,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     /// Display sleep stands in for "user is away": no point spending battery polling an empty desk.
-    private func observeSleep(_ poller: ReviewPoller, _ epicPoller: EpicPoller) {
+    private func observeSleep(_ poller: ReviewPoller, _ epicPoller: EpicPoller?) {
         let center = NSWorkspace.shared.notificationCenter
         for asleep in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
             center.addObserver(forName: asleep, object: nil, queue: .main) { _ in
                 poller.pause()
-                epicPoller.pause()
+                epicPoller?.pause()
             }
         }
         for awake in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
             center.addObserver(forName: awake, object: nil, queue: .main) { _ in
                 poller.resume()
-                epicPoller.resume()
+                epicPoller?.resume()
             }
         }
     }

@@ -8,14 +8,16 @@ final class StatusItemController: NSObject {
     private let list: ReviewList
     private let tickets: TicketList
     private let argo: ArgoList
+    private let features: Features
     private let tabs = PopoverTabs()
     private var badgeUpdates: AnyCancellable?
 
-    init(list: ReviewList, tickets: TicketList, epicSearch: EpicSearch, argo: ArgoList, settings: Settings,
+    init(list: ReviewList, tickets: TicketList, epicSearch: EpicSearch, argo: ArgoList, settings: Settings, features: Features,
          updater: Updater, diffWindows: DiffWindows, settingsWindow: SettingsWindow, rouletteWindow: RouletteWindow) {
         self.list = list
         self.tickets = tickets
         self.argo = argo
+        self.features = features
         super.init()
 
         let reviews = ReviewListView(list: list, openDiff: diffWindows.show, openSettings: settingsWindow.show)
@@ -25,7 +27,7 @@ final class StatusItemController: NSObject {
             popover.performClose(nil)
             rouletteWindow.show()
         }
-        let host = NSHostingController(rootView: PopoverView(tabs: tabs, update: UpdateBanner(updater: updater),
+        let host = NSHostingController(rootView: PopoverView(tabs: tabs, features: features, update: UpdateBanner(updater: updater),
                                                              reviews: reviews, epic: epic,
                                                              argo: ArgoListView(list: argo, openSettings: settingsWindow.show),
                                                              openRoulette: openRoulette))
@@ -63,7 +65,7 @@ final class StatusItemController: NSObject {
             return
         }
         list.refresh()
-        tickets.refresh()
+        if features.epic { tickets.refresh() }
         if tabs.selection == .argo { argo.refresh() }
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)

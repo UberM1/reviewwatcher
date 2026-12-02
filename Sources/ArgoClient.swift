@@ -5,7 +5,7 @@ import Foundation
 /// holding a token already spent.
 final class ArgoClient {
     /// launchd hands the agent a bare PATH, so argocd is located explicitly.
-    private static let searchPaths = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
+    private static let searchPaths = ToolPaths.search
     private static let expiredSessionHints = ["refresh token", "token is expired", "unauthenticated", "invalid session"]
 
     private let lock = NSLock()
